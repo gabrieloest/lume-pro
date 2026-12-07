@@ -543,3 +543,51 @@ input:focus, select:focus, textarea:focus {
   color: var(--accent);
   font-weight: 700;
 }
+
+/* Cartão de Autodetecção de Smartphone */
+.detect-card {
+  background: linear-gradient(145deg, var(--bg-elevated), var(--bg-card));
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.detect-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.btn-close-subtle {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.detect-card h3 {
+  font-size: 1.05rem;
+  margin-bottom: 4px;
+}
+
+.detect-specs {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.detect-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+}
+
+.btn-sm {
+  min-height: 40px;
+  font-size: 0.84rem;
+  padding: 6px 10px;
+}

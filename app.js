@@ -1,16 +1,114 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'lumepro_state_v1';
+  const STORAGE_KEY = 'lumepro_state_v2';
+
+  const DEVICE_PROFILES = {
+    'samsung-s24u': {
+      name: 'Samsung Galaxy S23 / S24 / S25 Ultra',
+      aperture: 'f/1.7',
+      sensorTier: 'large',
+      raw: true,
+      ultrawide: true,
+      tele: true,
+      recommendedLensFocal: '24',
+      appTip: 'Use o app Samsung Expert RAW (16-bit DNG) ou Modo Pro nativo. Para Via Láctea, o Expert RAW possui modo Astrofoto dedicado.'
+    },
+    'samsung-s-base': {
+      name: 'Samsung Galaxy S22 / S23 / S24 / S25',
+      aperture: 'f/1.8',
+      sensorTier: 'medium',
+      raw: true,
+      ultrawide: true,
+      tele: true,
+      recommendedLensFocal: '24',
+      appTip: 'Abra a câmera nativa > Mais > Pro ou baixe o Samsung Expert RAW na Galaxy Store para arquivos DNG com maior alcance dinâmico.'
+    },
+    'samsung-a': {
+      name: 'Samsung Galaxy Série A (A35 / A54 / A55)',
+      aperture: 'f/1.8',
+      sensorTier: 'compact',
+      raw: false,
+      ultrawide: true,
+      tele: false,
+      recommendedLensFocal: '24',
+      appTip: 'Use o Modo Pro nativo (Mais > Pro). Evite ultrapassar ISO 800 à noite para preservar nitidez no sensor intermediário.'
+    },
+    'iphone-pro': {
+      name: 'Apple iPhone Pro / Pro Max (14 / 15 / 16)',
+      aperture: 'f/1.7',
+      sensorTier: 'large',
+      raw: true,
+      ultrawide: true,
+      tele: true,
+      recommendedLensFocal: '24',
+      appTip: 'O app Câmera nativo do iOS não tem obturador/ISO manual completo: use Halide, ProCam, Moment ou Lightroom Mobile em modo ProRAW / DNG.'
+    },
+    'iphone-base': {
+      name: 'Apple iPhone Padrão (13 / 14 / 15 / 16)',
+      aperture: 'f/1.4',
+      sensorTier: 'medium',
+      raw: true,
+      ultrawide: true,
+      tele: false,
+      recommendedLensFocal: '26',
+      appTip: 'Use Lightroom Mobile (gratuito) ou Halide para destravar controle manual de ISO, Velocidade e captura DNG.'
+    },
+    'pixel-pro': {
+      name: 'Google Pixel 7 / 8 / 9 Pro',
+      aperture: 'f/1.7',
+      sensorTier: 'large',
+      raw: true,
+      ultrawide: true,
+      tele: true,
+      recommendedLensFocal: '24',
+      appTip: 'Toque no ícone de ajustes no canto inferior direito da Câmera Pixel > Controles Pro para liberar ISO, Obturador e Foco Manual + RAW.'
+    },
+    'xiaomi-ultra': {
+      name: 'Xiaomi 13 / 14 / 15 Pro & Ultra',
+      aperture: 'f/1.4',
+      sensorTier: 'large',
+      raw: true,
+      ultrawide: true,
+      tele: true,
+      recommendedLensFocal: '23',
+      appTip: 'Ative o Modo Pro nativo e habilite RAW / UltraRAW (14-bit). Sensores de 1 polegada permitem usar ISO 1600–3200 com baixíssimo ruído.'
+    },
+    'motorola-edge': {
+      name: 'Motorola Edge 40 / 50 Pro & Ultra',
+      aperture: 'f/1.4',
+      sensorTier: 'medium',
+      raw: true,
+      ultrawide: true,
+      tele: true,
+      recommendedLensFocal: '24',
+      appTip: 'A abertura ultra-luminosa f/1.4 capta ~45% mais luz que f/1.8: você pode reduzir 1/2 stop de ISO em cenas noturnas.'
+    },
+    'custom': {
+      name: 'Smartphone Padrão (Modo Manual / Pro)',
+      aperture: 'f/1.7',
+      sensorTier: 'medium',
+      raw: true,
+      ultrawide: true,
+      tele: false,
+      recommendedLensFocal: '24',
+      appTip: 'Abra o Modo Pro / Manual da câmera nativa ou use o Adobe Lightroom Mobile (gratuito) para controle total.'
+    }
+  };
 
   const DEFAULT_STATE = {
     nightVision: false,
     activeTab: 'presets',
     activeCategory: 'all',
     selectedScenarioId: null,
+    onboardingCompleted: false,
+    detectedProfileKey: null,
+    detectedRawLabel: '',
     gear: {
+      devicePreset: 'custom',
       aperture: 'f/1.7',
-      stabilization: 'handheld', // 'handheld' | 'tripod'
+      sensorTier: 'medium',
+      stabilization: 'handheld',
       raw: true,
       ultrawide: true,
       tele: false
@@ -47,9 +145,9 @@
         ev: '+0.3 EV',
         checklist: [
           'Sem tripé, apoie o celular contra uma pedra, carro ou muro para evitar borrões.',
-          'Use a lente principal (1x) pois possui a maior abertura (f/1.7–f/1.8).',
+          'Use a lente principal (1x) pois possui a maior abertura.',
           'Ative o modo RAW/DNG para recuperar sombras na pós-produção.',
-          'Considere usar a Calculadora Astro na aba ao lado se conseguir apoiar o aparelho.'
+          'Use a Calculadora Astro na aba ao lado se conseguir apoiar o aparelho.'
         ]
       }
     },
@@ -305,7 +403,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (err) {
-      showDiagnostic('Não foi possível salvar no armazenamento local (modo privado ou cota cheia).');
+      showDiagnostic('Não foi possível salvar no armazenamento local.');
     }
   }
 
@@ -316,6 +414,105 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  // Motor de Detecção de Modelo do Smartphone
+  async function detectSmartphoneModel() {
+    let rawModel = '';
+    const ua = navigator.userAgent || '';
+
+    try {
+      if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+        const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platform']);
+        if (hints.model) rawModel = hints.model.trim();
+      }
+    } catch (_) {
+      // Fallback para User-Agent clássico
+    }
+
+    if (!rawModel) {
+      const androidMatch = ua.match(/Android\s[\d.]+;\s([^;)]+)/i);
+      if (androidMatch && androidMatch[1] && androidMatch[1] !== 'K') {
+        rawModel = androidMatch[1].trim();
+      } else if (/iPhone/i.test(ua)) {
+        rawModel = 'iPhone';
+      }
+    }
+
+    const code = rawModel.toUpperCase();
+    let profileKey = 'custom';
+    let friendlyLabel = rawModel || 'Smartphone Detectado';
+
+    // Mapeamento de códigos de modelo comuns
+    if (/SM-S9[0-9]8|SM-N986|SM-S918|SM-S928|SM-S938/.test(code)) {
+      profileKey = 'samsung-s24u';
+      friendlyLabel = `Samsung Galaxy Ultra (${rawModel})`;
+    } else if (/SM-S9[0-9][16]|SM-G99/.test(code)) {
+      profileKey = 'samsung-s-base';
+      friendlyLabel = `Samsung Galaxy S (${rawModel})`;
+    } else if (/SM-A[35][456]/.test(code)) {
+      profileKey = 'samsung-a';
+      friendlyLabel = `Samsung Galaxy Série A (${rawModel})`;
+    } else if (/PIXEL\s?[789]\s?PRO/i.test(code)) {
+      profileKey = 'pixel-pro';
+      friendlyLabel = `Google ${rawModel}`;
+    } else if (/2210132|2304FPN6|23116PN5|24030PN6|XIAOMI.*(PRO|ULTRA)/i.test(code)) {
+      profileKey = 'xiaomi-ultra';
+      friendlyLabel = `Xiaomi Flagship (${rawModel})`;
+    } else if (/XT2301|XT2401|EDGE\s?[45]0/i.test(code)) {
+      profileKey = 'motorola-edge';
+      friendlyLabel = `Motorola Edge (${rawModel})`;
+    } else if (/IPHONE/i.test(code)) {
+      // Heurística por resolução lógica + DPR para distinguir modelos Pro/Pro Max recentes
+      const maxDim = Math.max(window.screen.width, window.screen.height);
+      const dpr = window.devicePixelRatio || 1;
+      if (dpr >= 3 && maxDim >= 852) {
+        profileKey = 'iphone-pro';
+        friendlyLabel = 'Apple iPhone (Tela Pro / Pro Max detectada)';
+      } else {
+        profileKey = 'iphone-base';
+        friendlyLabel = 'Apple iPhone (Modelo Padrão / Compacto)';
+      }
+    }
+
+    return { profileKey, friendlyLabel };
+  }
+
+  function applyDeviceProfile(profileKey, markOnboardingDone = true) {
+    const profile = DEVICE_PROFILES[profileKey] || DEVICE_PROFILES.custom;
+    state.gear.devicePreset = profileKey;
+    state.gear.aperture = profile.aperture;
+    state.gear.sensorTier = profile.sensorTier;
+    state.gear.raw = profile.raw;
+    state.gear.ultrawide = profile.ultrawide;
+    state.gear.tele = profile.tele;
+
+    if (markOnboardingDone) {
+      state.onboardingCompleted = true;
+      document.getElementById('device-detect-banner')?.classList.add('hidden');
+    }
+
+    const astroLensEl = document.getElementById('astro-lens');
+    if (astroLensEl && profile.recommendedLensFocal) {
+      astroLensEl.value = profile.recommendedLensFocal;
+      calculateAstro();
+    }
+
+    syncGearUI();
+    renderScenarios();
+    saveState();
+  }
+
+  function renderDetectBanner(profileKey, friendlyLabel) {
+    const banner = document.getElementById('device-detect-banner');
+    const nameEl = document.getElementById('detected-device-name');
+    const specsEl = document.getElementById('detected-device-specs');
+    if (!banner || !nameEl || !specsEl) return;
+
+    const profile = DEVICE_PROFILES[profileKey] || DEVICE_PROFILES.custom;
+    nameEl.textContent = friendlyLabel;
+    specsEl.textContent = `Sugestão: ${profile.name} • Abertura ${profile.aperture} • ${profile.raw ? 'Suporte RAW/DNG' : 'JPEG'}`;
+    banner.classList.remove('hidden');
   }
 
   function applyTheme() {
@@ -334,31 +531,41 @@
     const quickLabel = document.getElementById('tripod-status-label');
     if (quickLabel) quickLabel.textContent = isTripod ? 'Tripé Ativo' : 'Mão Livre';
 
+    const profile = DEVICE_PROFILES[state.gear.devicePreset] || DEVICE_PROFILES.custom;
     const banner = document.getElementById('gear-summary-banner');
     if (banner) {
-      const rawLabel = state.gear.raw ? 'RAW/DNG' : 'JPEG';
-      const modeLabel = isTripod ? 'Modo Tripé (Longa Exposição)' : 'Modo Mão Livre (Anti-Tremor)';
+      const rawLabel = state.gear.raw ? 'RAW' : 'JPEG';
+      const modeLabel = isTripod ? 'Tripé' : 'Mão Livre';
       banner.innerHTML = `<span><strong>${escapeHTML(state.gear.aperture)}</strong> • ${rawLabel}</span><span>${modeLabel}</span>`;
     }
 
+    const deviceSelect = document.getElementById('gear-device-preset');
+    const appTipEl = document.getElementById('device-app-tip');
     const apertureEl = document.getElementById('gear-aperture');
+    const sensorEl = document.getElementById('gear-sensor-tier');
     const stabEl = document.getElementById('gear-stabilization');
     const rawEl = document.getElementById('gear-raw');
     const uwEl = document.getElementById('gear-ultrawide');
     const teleEl = document.getElementById('gear-tele');
 
+    if (deviceSelect) deviceSelect.value = state.gear.devicePreset || 'custom';
+    if (appTipEl) appTipEl.textContent = profile.appTip;
     if (apertureEl) apertureEl.value = state.gear.aperture;
+    if (sensorEl) sensorEl.value = state.gear.sensorTier || 'medium';
     if (stabEl) stabEl.value = state.gear.stabilization;
     if (rawEl) rawEl.checked = state.gear.raw;
     if (uwEl) uwEl.checked = state.gear.ultrawide;
     if (teleEl) teleEl.checked = state.gear.tele;
   }
 
-  function adjustIsoForAperture(isoRange) {
-    if (state.gear.aperture === 'f/2.0') {
-      return `${isoRange} (+1/3 stop p/ f/2.0)`;
+  function adaptIsoForGear(isoRange) {
+    let adapted = isoRange;
+    if (state.gear.sensorTier === 'compact' && isoRange.includes('3200')) {
+      adapted = isoRange.replace('3200', '1600 (teto p/ sensor)');
+    } else if (state.gear.aperture === 'f/1.4' && isoRange.includes('3200')) {
+      adapted = isoRange.replace('3200', '2500 (ganho f/1.4)');
     }
-    return isoRange;
+    return adapted;
   }
 
   function renderScenarios() {
@@ -383,7 +590,7 @@
           <h3>${escapeHTML(sc.title)}</h3>
           <p class="scenario-desc">${escapeHTML(sc.desc)}</p>
           <div class="quick-specs">
-            <div><span>ISO</span>${escapeHTML(profile.iso)}</div>
+            <div><span>ISO</span>${escapeHTML(adaptIsoForGear(profile.iso))}</div>
             <div><span>SHUTTER</span>${escapeHTML(profile.shutter)}</div>
             <div><span>WB</span>${escapeHTML(profile.wb)}</div>
           </div>
@@ -399,7 +606,7 @@
     state.selectedScenarioId = id;
     const isTripod = state.gear.stabilization === 'tripod';
     const profile = isTripod ? sc.tripod : sc.handheld;
-    const formatText = state.gear.raw ? 'RAW / DNG (10/12-bit)' : 'JPEG Alta Qualidade';
+    const formatText = state.gear.raw ? 'RAW / DNG (10/12/16-bit)' : 'JPEG Alta Qualidade';
 
     document.getElementById('modal-category').textContent = sc.categoryLabel;
     document.getElementById('modal-title').textContent = sc.title;
@@ -408,13 +615,13 @@
     if (sc.requiresTripod && !isTripod) {
       alertEl.textContent = 'Aviso: Você está em Modo Mão Livre. Os valores abaixo foram limitados para evitar foto tremida. Ative o Tripé para o resultado ideal.';
     } else if (isTripod) {
-      alertEl.textContent = 'Modo Tripé ativo: parâmetros otimizados para máxima nitidez e menor ISO possível.';
+      alertEl.textContent = 'Modo Tripé ativo: parâmetros calibrados para o sensor e abertura do seu aparelho.';
     } else {
       alertEl.textContent = 'Modo Mão Livre ativo: velocidade ajustada para disparo seguro sem suporte.';
     }
 
     const hudItems = [
-      { label: 'ISO', value: adjustIsoForAperture(profile.iso), note: 'Sensibilidade do sensor' },
+      { label: 'ISO', value: adaptIsoForGear(profile.iso), note: `Calibrado p/ ${state.gear.aperture}` },
       { label: 'Obturador (S)', value: profile.shutter, note: isTripod ? 'Use timer de 3s/5s' : 'Segure firme com 2 mãos' },
       { label: 'Foco Manual (MF)', value: profile.focus, note: 'Ative Focus Peaking' },
       { label: 'Balanço Branco (WB)', value: profile.wb, note: 'Trave em Kelvin fixo' },
@@ -531,7 +738,7 @@
   }
 
   // Delegação Centralizada de Cliques
-  document.addEventListener('click', (event) => {
+  document.addEventListener('click', async (event) => {
     try {
       const target = event.target.closest('[data-action]');
       if (!target) return;
@@ -540,6 +747,18 @@
 
       if (action === 'close-diagnostic') {
         document.getElementById('diagnostic-box')?.classList.add('hidden');
+      } else if (action === 'dismiss-detect-banner') {
+        state.onboardingCompleted = true;
+        document.getElementById('device-detect-banner')?.classList.add('hidden');
+        saveState();
+      } else if (action === 'apply-detected-device') {
+        applyDeviceProfile(state.detectedProfileKey || 'custom', true);
+      } else if (action === 'redetect-device') {
+        const { profileKey, friendlyLabel } = await detectSmartphoneModel();
+        state.detectedProfileKey = profileKey;
+        state.detectedRawLabel = friendlyLabel;
+        applyDeviceProfile(profileKey, true);
+        renderDetectBanner(profileKey, friendlyLabel);
       } else if (action === 'toggle-night-vision') {
         state.nightVision = !state.nightVision;
         applyTheme();
@@ -569,7 +788,7 @@
         state.customPresets.unshift({
           id: `preset_${Date.now()}`,
           title: `${sc.title} (${state.gear.stabilization === 'tripod' ? 'Tripé' : 'Mão Livre'})`,
-          iso: profile.iso,
+          iso: adaptIsoForGear(profile.iso),
           shutter: profile.shutter,
           wb: profile.wb,
           focus: profile.focus,
@@ -626,7 +845,7 @@
     }
   });
 
-  // Delegação Centralizada de Alterações (Inputs / Selects)
+  // Delegação Centralizada de Alterações
   document.addEventListener('change', (event) => {
     try {
       const target = event.target.closest('[data-change]');
@@ -634,8 +853,12 @@
 
       const changeAction = target.dataset.change;
 
-      if (changeAction === 'update-gear') {
+      if (changeAction === 'select-device-profile') {
+        applyDeviceProfile(target.value, true);
+      } else if (changeAction === 'update-gear') {
+        state.gear.devicePreset = 'custom';
         state.gear.aperture = document.getElementById('gear-aperture').value;
+        state.gear.sensorTier = document.getElementById('gear-sensor-tier').value;
         state.gear.stabilization = document.getElementById('gear-stabilization').value;
         state.gear.raw = document.getElementById('gear-raw').checked;
         state.gear.ultrawide = document.getElementById('gear-ultrawide').checked;
@@ -675,8 +898,8 @@
     }
   });
 
-  // Inicialização & Registro do Service Worker
-  function init() {
+  // Inicialização
+  async function init() {
     try {
       applyTheme();
       syncGearUI();
@@ -685,6 +908,14 @@
       calculateAstro();
       calculateND();
       switchTab(state.activeTab || 'presets');
+
+      // Executa autodetecção na primeira abertura
+      if (!state.onboardingCompleted) {
+        const { profileKey, friendlyLabel } = await detectSmartphoneModel();
+        state.detectedProfileKey = profileKey;
+        state.detectedRawLabel = friendlyLabel;
+        renderDetectBanner(profileKey, friendlyLabel);
+      }
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

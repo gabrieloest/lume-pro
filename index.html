@@ -37,7 +37,7 @@
   </header>
 
   <main class="container">
-    <!-- Caixa de Diagnóstico Visual (oculta por padrão) -->
+    <!-- Caixa de Diagnóstico Visual -->
     <div id="diagnostic-box" class="diagnostic-box hidden" role="alert">
       <div class="diagnostic-header">
         <strong>Aviso de Diagnóstico</strong>
@@ -46,11 +46,23 @@
       <p id="diagnostic-message"></p>
     </div>
 
+    <!-- Banner de Onboarding / Aparelho Detectado -->
+    <div id="device-detect-banner" class="detect-card hidden">
+      <div class="detect-header">
+        <span class="badge-cat">Aparelho Identificado</span>
+        <button type="button" class="btn-close-subtle" data-action="dismiss-detect-banner" aria-label="Dispensar">✕</button>
+      </div>
+      <h3 id="detected-device-name">Detectando smartphone...</h3>
+      <p id="detected-device-specs" class="detect-specs"></p>
+      <div class="detect-actions">
+        <button type="button" class="btn-primary btn-sm" data-action="apply-detected-device">Aplicar Perfil Ideal</button>
+        <button type="button" class="btn-secondary btn-sm" data-action="switch-tab" data-tab="gear">Trocar Modelo</button>
+      </div>
+    </div>
+
     <!-- ABA 1: CENÁRIOS FOTOGRÁFICOS -->
     <section id="tab-presets" class="tab-panel active">
-      <div class="gear-banner" id="gear-summary-banner">
-        <!-- Preenchido via JS -->
-      </div>
+      <div class="gear-banner" id="gear-summary-banner"></div>
 
       <div class="category-pills" id="category-filters">
         <button type="button" class="pill active" data-action="filter-category" data-category="all">Todos</button>
@@ -60,14 +72,11 @@
         <button type="button" class="pill" data-action="filter-category" data-category="creative">Criativo</button>
       </div>
 
-      <div id="scenarios-list" class="scenarios-grid">
-        <!-- Cards renderizados via JS -->
-      </div>
+      <div id="scenarios-list" class="scenarios-grid"></div>
     </section>
 
     <!-- ABA 2: CALCULADORAS FOTOGRÁFICAS -->
     <section id="tab-calculators" class="tab-panel">
-      <!-- Calculadora Astro -->
       <article class="card">
         <h2>Calculadora Astro (Regra dos 500 Adaptada)</h2>
         <p class="card-subtitle">Tempo máximo de obturador antes que as estrelas criem rastros perceptíveis no sensor do celular.</p>
@@ -99,7 +108,6 @@
         </div>
       </article>
 
-      <!-- Calculadora Exposição Equivalente / Filtro ND -->
       <article class="card">
         <h2>Exposição Equivalente & Filtro ND</h2>
         <p class="card-subtitle">Calcule o novo tempo de obturador ao alterar o ISO ou acoplar um filtro ND.</p>
@@ -217,16 +225,43 @@
         </label>
       </div>
 
-      <div id="custom-presets-list" class="scenarios-grid">
-        <!-- Presets salvos pelo usuário -->
-      </div>
+      <div id="custom-presets-list" class="scenarios-grid"></div>
     </section>
 
     <!-- ABA 4: PERFIL DO EQUIPAMENTO -->
     <section id="tab-gear" class="tab-panel">
       <article class="card">
-        <h2>Perfil da Câmera do Smartphone</h2>
-        <p class="card-subtitle">Os parâmetros dos cenários se adaptam automaticamente às capacidades do seu aparelho.</p>
+        <h2>Modelo do Smartphone</h2>
+        <p class="card-subtitle">Selecione seu aparelho ou detecte novamente para preencher abertura, lentes e teto de ISO automaticamente.</p>
+
+        <div class="form-group">
+          <label for="gear-device-preset">Perfil do Aparelho</label>
+          <select id="gear-device-preset" data-change="select-device-profile">
+            <option value="custom">Personalizado / Genérico</option>
+            <optgroup label="Samsung Galaxy">
+              <option value="samsung-s24u">Samsung Galaxy S23 / S24 / S25 Ultra (f/1.7 • 200MP • Expert RAW)</option>
+              <option value="samsung-s-base">Samsung Galaxy S22 / S23 / S24 / S25 (f/1.8 • Expert RAW)</option>
+              <option value="samsung-a">Samsung Galaxy A54 / A55 / A35 (f/1.8 • Modo Pro)</option>
+            </optgroup>
+            <optgroup label="Apple iPhone">
+              <option value="iphone-pro">iPhone 14 / 15 / 16 Pro & Pro Max (f/1.78 • ProRAW • Halide)</option>
+              <option value="iphone-base">iPhone 13 / 14 / 15 / 16 Padrão (f/1.6 • RAW via Halide/Lightroom)</option>
+            </optgroup>
+            <optgroup label="Google Pixel & Outros Flagships">
+              <option value="pixel-pro">Google Pixel 7 / 8 / 9 Pro (f/1.68 • Controles Pro)</option>
+              <option value="xiaomi-ultra">Xiaomi 13 / 14 / 15 Ultra & Pro (Sensor 1" • f/1.63 • Leica)</option>
+              <option value="motorola-edge">Motorola Edge 40 / 50 Pro & Ultra (f/1.4 • Modo Pro)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div id="device-app-tip" class="alert-banner"></div>
+
+        <button type="button" class="btn-secondary" data-action="redetect-device">Detectar Meu Aparelho Novamente</button>
+      </article>
+
+      <article class="card">
+        <h2>Ajustes Finos da Câmera</h2>
 
         <div class="form-group">
           <label for="gear-aperture">Abertura da Lente Principal</label>
@@ -234,6 +269,15 @@
             <option value="f/1.4">f/1.4 — f/1.6 (Ultra luminosa)</option>
             <option value="f/1.7" selected>f/1.7 — f/1.8 (Padrão Flagship)</option>
             <option value="f/2.0">f/2.0 — f/2.2 (Intermediário)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="gear-sensor-tier">Tamanho do Sensor (Limite de Ruído ISO)</label>
+          <select id="gear-sensor-tier" data-change="update-gear">
+            <option value="large">Sensor Grande (1" ou 1/1.3" — ISO limpo até 3200)</option>
+            <option value="medium" selected>Sensor Padrão (1/1.5" a 1/1.7" — ISO limpo até 1600)</option>
+            <option value="compact">Sensor Compacto (1/2.0" ou menor — ISO limpo até 800)</option>
           </select>
         </div>
 
@@ -277,9 +321,7 @@
 
       <div id="modal-tripod-alert" class="alert-banner"></div>
 
-      <div class="pro-hud-grid" id="modal-hud">
-        <!-- Parâmetros ISO, Shutter, MF, WB, EV, Format -->
-      </div>
+      <div class="pro-hud-grid" id="modal-hud"></div>
 
       <div class="checklist-section">
         <h3>Checklist de Campo</h3>
