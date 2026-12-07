@@ -3,22 +3,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#090B0E">
-  <meta name="description" content="Assistente offline de configuração para Modo Pro e Manual de câmeras de smartphones.">
+  <meta name="theme-color" content="#121216">
+  <meta name="description" content="LumePro — Assistente offline e privacy-first de configuração para o Modo Pro e Manual de câmeras de smartphones.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LumePro">
   <title>LumePro — Assistente Modo Pro</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <!-- Tela de Bloqueio por PIN (Opcional) -->
+  <div id="pin-lock-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pin-lock-title">
+    <div class="overlay-card">
+      <div class="brand-center">
+        <span class="brand-badge">PRO</span>
+        <h2 id="pin-lock-title">LumePro Bloqueado</h2>
+      </div>
+      <p class="overlay-subtitle">Digite seu PIN de 4 dígitos para acessar seu diário e presets.</p>
+      <div class="form-group">
+        <input type="password" id="pin-unlock-input" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="••••" autocomplete="off">
+      </div>
+      <p id="pin-unlock-error" class="error-text hidden">PIN incorreto. Tente novamente.</p>
+      <button type="button" class="btn-primary" data-action="unlock-pin">Desbloquear</button>
+    </div>
+  </div>
+
+  <!-- Overlay de Onboarding Inicial (Primeiro Acesso) -->
+  <div id="onboarding-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="overlay-card">
+      <span class="badge-cat">Configuração Inicial</span>
+      <h2 id="onboarding-title">Bem-vindo ao LumePro</h2>
+      <p class="overlay-subtitle" id="onboarding-detect-msg">Identificando o hardware da câmera do seu smartphone...</p>
+
+      <div class="form-group">
+        <label for="onboard-device-select">Modelo do Smartphone</label>
+        <select id="onboard-device-select" data-change="onboard-device-change">
+          <option value="custom">Smartphone Padrão (Modo Pro / Manual)</option>
+          <optgroup label="Samsung Galaxy">
+            <option value="samsung-s24u">Samsung Galaxy S23 / S24 / S25 Ultra (f/1.7 • Expert RAW)</option>
+            <option value="samsung-s-base">Samsung Galaxy S22 / S23 / S24 / S25 (f/1.8 • Expert RAW)</option>
+            <option value="samsung-a">Samsung Galaxy Série A (A35 / A54 / A55)</option>
+          </optgroup>
+          <optgroup label="Apple iPhone">
+            <option value="iphone-pro">iPhone 14 / 15 / 16 Pro & Pro Max (ProRAW / Halide)</option>
+            <option value="iphone-base">iPhone 13 / 14 / 15 / 16 Padrão (Halide / Lightroom)</option>
+          </optgroup>
+          <optgroup label="Google Pixel, Xiaomi & Motorola">
+            <option value="pixel-pro">Google Pixel 7 / 8 / 9 Pro (Controles Pro)</option>
+            <option value="xiaomi-ultra">Xiaomi 13 / 14 / 15 Pro & Ultra (Sensor 1")</option>
+            <option value="motorola-edge">Motorola Edge 40 / 50 Pro & Ultra (f/1.4)</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="onboard-stab-select">Como você vai fotografar agora?</label>
+        <select id="onboard-stab-select">
+          <option value="handheld" selected>Mão Livre (Sem tripé)</option>
+          <option value="tripod">Tripé ou Apoio Firme</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn-primary" data-action="finish-onboarding">Concluir e Abrir Cenários</button>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Principal -->
   <header class="app-header">
-    <div class="header-top">
+    <div class="header-inner">
       <div class="brand">
         <span class="brand-badge">PRO</span>
         <h1>LumePro</h1>
       </div>
+
       <div class="header-actions">
+        <button type="button" id="install-btn" class="btn-install" style="display: none;" data-action="install-pwa" title="Instalar Aplicativo">
+          Instalar App
+        </button>
         <button type="button" class="btn-icon" data-action="toggle-tripod" id="btn-tripod-quick" title="Alternar Tripé / Mão Livre">
           <span id="tripod-status-label">Mão Livre</span>
         </button>
@@ -27,41 +89,25 @@
         </button>
       </div>
     </div>
-
-    <nav class="tab-bar" role="tablist">
-      <button type="button" class="tab-btn active" data-action="switch-tab" data-tab="presets" role="tab" aria-selected="true">Cenários</button>
-      <button type="button" class="tab-btn" data-action="switch-tab" data-tab="calculators" role="tab" aria-selected="false">Calculadoras</button>
-      <button type="button" class="tab-btn" data-action="switch-tab" data-tab="diary" role="tab" aria-selected="false">Diário</button>
-      <button type="button" class="tab-btn" data-action="switch-tab" data-tab="gear" role="tab" aria-selected="false">Equipamento</button>
-    </nav>
   </header>
 
+  <!-- Conteúdo Principal -->
   <main class="container">
     <!-- Caixa de Diagnóstico Visual -->
-    <div id="diagnostic-box" class="diagnostic-box hidden" role="alert">
+    <div id="runtime-error-box" class="diagnostic-box hidden" role="alert">
       <div class="diagnostic-header">
-        <strong>Aviso de Diagnóstico</strong>
-        <button type="button" class="btn-close-diag" data-action="close-diagnostic">Fechar</button>
+        <strong>Diagnóstico do Sistema</strong>
+        <button type="button" class="btn-close-diag" data-action="dismiss-error">✕</button>
       </div>
-      <p id="diagnostic-message"></p>
-    </div>
-
-    <!-- Banner de Onboarding / Aparelho Detectado -->
-    <div id="device-detect-banner" class="detect-card hidden">
-      <div class="detect-header">
-        <span class="badge-cat">Aparelho Identificado</span>
-        <button type="button" class="btn-close-subtle" data-action="dismiss-detect-banner" aria-label="Dispensar">✕</button>
-      </div>
-      <h3 id="detected-device-name">Detectando smartphone...</h3>
-      <p id="detected-device-specs" class="detect-specs"></p>
-      <div class="detect-actions">
-        <button type="button" class="btn-primary btn-sm" data-action="apply-detected-device">Aplicar Perfil Ideal</button>
-        <button type="button" class="btn-secondary btn-sm" data-action="switch-tab" data-tab="gear">Trocar Modelo</button>
+      <p id="runtime-error-message"></p>
+      <div class="diagnostic-actions">
+        <button type="button" class="btn-secondary btn-sm" data-action="reload-app">Recarregar App</button>
+        <button type="button" class="btn-danger btn-sm" data-action="reset-app-state">Resetar Estado Local</button>
       </div>
     </div>
 
     <!-- ABA 1: CENÁRIOS FOTOGRÁFICOS -->
-    <section id="tab-presets" class="tab-panel active">
+    <section id="view-presets" class="view-panel active">
       <div class="gear-banner" id="gear-summary-banner"></div>
 
       <div class="category-pills" id="category-filters">
@@ -76,10 +122,10 @@
     </section>
 
     <!-- ABA 2: CALCULADORAS FOTOGRÁFICAS -->
-    <section id="tab-calculators" class="tab-panel">
+    <section id="view-calculators" class="view-panel">
       <article class="card">
-        <h2>Calculadora Astro (Regra dos 500 Adaptada)</h2>
-        <p class="card-subtitle">Tempo máximo de obturador antes que as estrelas criem rastros perceptíveis no sensor do celular.</p>
+        <h2>Calculadora Astro (Regra dos 500 / NPF)</h2>
+        <p class="card-subtitle">Estima o tempo máximo de obturador antes que a rotação da Terra crie rastros nas estrelas.</p>
 
         <div class="form-group">
           <label for="astro-lens">Lente Utilizada</label>
@@ -93,7 +139,7 @@
         </div>
 
         <div class="form-group">
-          <label for="astro-rigor">Tolerância de Nitidez</label>
+          <label for="astro-rigor">Critério de Nitidez</label>
           <select id="astro-rigor" data-change="calc-astro">
             <option value="500">Padrão (Regra 500 — Redes Sociais)</option>
             <option value="350" selected>Alta Nitidez (Regra 350 — Sensores 48MP/50MP)</option>
@@ -110,7 +156,7 @@
 
       <article class="card">
         <h2>Exposição Equivalente & Filtro ND</h2>
-        <p class="card-subtitle">Calcule o novo tempo de obturador ao alterar o ISO ou acoplar um filtro ND.</p>
+        <p class="card-subtitle">Recalcula o obturador equivalente ao reduzir o ISO ou usar filtros de densidade neutra (ND).</p>
 
         <div class="form-row">
           <div class="form-group">
@@ -176,14 +222,14 @@
       </article>
     </section>
 
-    <!-- ABA 3: DIÁRIO DE CLIQUES & MEUS PRESETS -->
-    <section id="tab-diary" class="tab-panel">
-      <article class="card">
-        <h2>Salvar Novo Preset / Registro</h2>
+    <!-- ABA 3: DIÁRIO DE CLIQUES & PRESETS SALVOS -->
+    <section id="view-diary" class="view-panel">
+      <article class="card no-print">
+        <h2>Novo Registro no Diário</h2>
         <form id="custom-preset-form">
           <div class="form-group">
             <label for="preset-title">Nome do Preset / Local</label>
-            <input type="text" id="preset-title" placeholder="Ex.: Via Láctea Serra do Cipó" required>
+            <input type="text" id="preset-title" placeholder="Ex.: Via Láctea Mirante Sul" required>
           </div>
 
           <div class="form-row">
@@ -213,72 +259,65 @@
             <textarea id="preset-notes" rows="2" placeholder="Lente 1x, RAW ativado, lua nova, sem vento..."></textarea>
           </div>
 
-          <button type="button" class="btn-primary" data-action="save-custom-preset">Salvar no Diário</button>
+          <button type="button" class="btn-primary" data-action="save-custom-preset">Salvar Preset no Diário</button>
         </form>
       </article>
 
-      <div class="backup-bar">
-        <button type="button" class="btn-secondary" data-action="export-json">Exportar JSON</button>
-        <label class="btn-secondary file-label">
-          Importar JSON
-          <input type="file" id="import-json-input" accept=".json,application/json" data-change="import-json" hidden>
-        </label>
+      <div class="diary-toolbar no-print">
+        <button type="button" class="btn-secondary btn-sm" data-action="print-diary">Imprimir / PDF</button>
+        <span class="muted-count" id="diary-count-label">0 presets salvos</span>
       </div>
 
       <div id="custom-presets-list" class="scenarios-grid"></div>
     </section>
 
-    <!-- ABA 4: PERFIL DO EQUIPAMENTO -->
-    <section id="tab-gear" class="tab-panel">
+    <!-- ABA 4: EQUIPAMENTO & PRIVACIDADE -->
+    <section id="view-gear" class="view-panel">
       <article class="card">
-        <h2>Modelo do Smartphone</h2>
-        <p class="card-subtitle">Selecione seu aparelho ou detecte novamente para preencher abertura, lentes e teto de ISO automaticamente.</p>
+        <h2>Perfil da Câmera do Smartphone</h2>
+        <p class="card-subtitle">Calibra abertura, teto de ISO e dicas de aplicativos para o seu aparelho.</p>
 
         <div class="form-group">
-          <label for="gear-device-preset">Perfil do Aparelho</label>
+          <label for="gear-device-preset">Modelo do Aparelho</label>
           <select id="gear-device-preset" data-change="select-device-profile">
             <option value="custom">Personalizado / Genérico</option>
             <optgroup label="Samsung Galaxy">
-              <option value="samsung-s24u">Samsung Galaxy S23 / S24 / S25 Ultra (f/1.7 • 200MP • Expert RAW)</option>
+              <option value="samsung-s24u">Samsung Galaxy S23 / S24 / S25 Ultra (f/1.7 • Expert RAW)</option>
               <option value="samsung-s-base">Samsung Galaxy S22 / S23 / S24 / S25 (f/1.8 • Expert RAW)</option>
-              <option value="samsung-a">Samsung Galaxy A54 / A55 / A35 (f/1.8 • Modo Pro)</option>
+              <option value="samsung-a">Samsung Galaxy Série A (A35 / A54 / A55)</option>
             </optgroup>
             <optgroup label="Apple iPhone">
-              <option value="iphone-pro">iPhone 14 / 15 / 16 Pro & Pro Max (f/1.78 • ProRAW • Halide)</option>
-              <option value="iphone-base">iPhone 13 / 14 / 15 / 16 Padrão (f/1.6 • RAW via Halide/Lightroom)</option>
+              <option value="iphone-pro">iPhone 14 / 15 / 16 Pro & Pro Max (ProRAW / Halide)</option>
+              <option value="iphone-base">iPhone 13 / 14 / 15 / 16 Padrão (Halide / Lightroom)</option>
             </optgroup>
-            <optgroup label="Google Pixel & Outros Flagships">
-              <option value="pixel-pro">Google Pixel 7 / 8 / 9 Pro (f/1.68 • Controles Pro)</option>
-              <option value="xiaomi-ultra">Xiaomi 13 / 14 / 15 Ultra & Pro (Sensor 1" • f/1.63 • Leica)</option>
-              <option value="motorola-edge">Motorola Edge 40 / 50 Pro & Ultra (f/1.4 • Modo Pro)</option>
+            <optgroup label="Google Pixel, Xiaomi & Motorola">
+              <option value="pixel-pro">Google Pixel 7 / 8 / 9 Pro (Controles Pro)</option>
+              <option value="xiaomi-ultra">Xiaomi 13 / 14 / 15 Pro & Ultra (Sensor 1")</option>
+              <option value="motorola-edge">Motorola Edge 40 / 50 Pro & Ultra (f/1.4)</option>
             </optgroup>
           </select>
         </div>
 
         <div id="device-app-tip" class="alert-banner"></div>
 
-        <button type="button" class="btn-secondary" data-action="redetect-device">Detectar Meu Aparelho Novamente</button>
-      </article>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="gear-aperture">Abertura Principal</label>
+            <select id="gear-aperture" data-change="update-gear">
+              <option value="f/1.4">f/1.4 — f/1.6</option>
+              <option value="f/1.7" selected>f/1.7 — f/1.8</option>
+              <option value="f/2.0">f/2.0 — f/2.2</option>
+            </select>
+          </div>
 
-      <article class="card">
-        <h2>Ajustes Finos da Câmera</h2>
-
-        <div class="form-group">
-          <label for="gear-aperture">Abertura da Lente Principal</label>
-          <select id="gear-aperture" data-change="update-gear">
-            <option value="f/1.4">f/1.4 — f/1.6 (Ultra luminosa)</option>
-            <option value="f/1.7" selected>f/1.7 — f/1.8 (Padrão Flagship)</option>
-            <option value="f/2.0">f/2.0 — f/2.2 (Intermediário)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="gear-sensor-tier">Tamanho do Sensor (Limite de Ruído ISO)</label>
-          <select id="gear-sensor-tier" data-change="update-gear">
-            <option value="large">Sensor Grande (1" ou 1/1.3" — ISO limpo até 3200)</option>
-            <option value="medium" selected>Sensor Padrão (1/1.5" a 1/1.7" — ISO limpo até 1600)</option>
-            <option value="compact">Sensor Compacto (1/2.0" ou menor — ISO limpo até 800)</option>
-          </select>
+          <div class="form-group">
+            <label for="gear-sensor-tier">Tamanho do Sensor</label>
+            <select id="gear-sensor-tier" data-change="update-gear">
+              <option value="large">Grande (1" ou 1/1.3")</option>
+              <option value="medium" selected>Padrão (1/1.5"–1/1.7")</option>
+              <option value="compact">Compacto (≤ 1/2.0")</option>
+            </select>
+          </div>
         </div>
 
         <div class="form-group">
@@ -303,14 +342,72 @@
             <span>Possui lente Teleobjetiva (2x / 3x / 5x)</span>
           </label>
         </div>
+
+        <div class="mt-12">
+          <button type="button" class="btn-secondary" data-action="redetect-device">Detectar Aparelho Novamente</button>
+        </div>
+      </article>
+
+      <!-- Privacidade, PIN e Backup Criptografado -->
+      <article class="card">
+        <h2>Privacidade & Segurança Local</h2>
+        <p class="card-subtitle">Seus presets ficam salvos 100% offline no dispositivo.</p>
+
+        <div class="form-group">
+          <label for="pin-setup-input">Bloqueio por PIN (4 dígitos)</label>
+          <div class="form-row">
+            <input type="password" id="pin-setup-input" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Novo PIN (4 dígitos)">
+            <button type="button" class="btn-secondary" data-action="set-pin" id="btn-set-pin">Ativar PIN</button>
+          </div>
+        </div>
+
+        <div id="pin-active-controls" class="hidden mb-12">
+          <button type="button" class="btn-danger btn-sm" data-action="remove-pin">Remover Bloqueio por PIN</button>
+        </div>
+
+        <hr class="divider">
+
+        <h3>Backup Local (JSON ou Criptografado AES-256)</h3>
+        <div class="form-group">
+          <label for="backup-passphrase">Senha de Criptografia (opcional para backup E2EE)</label>
+          <input type="password" id="backup-passphrase" placeholder="Deixe vazio para exportar JSON simples">
+        </div>
+
+        <div class="backup-bar">
+          <button type="button" class="btn-primary btn-sm" data-action="export-backup">Exportar Backup</button>
+          <label class="btn-secondary btn-sm file-label">
+            Importar Backup
+            <input type="file" id="import-backup-input" accept=".json,application/json" data-change="import-backup" hidden>
+          </label>
+        </div>
       </article>
     </section>
   </main>
 
+  <!-- Navegação Inferior Fixa -->
+  <nav class="bottom-nav no-print" role="tablist" aria-label="Navegação Principal">
+    <button type="button" class="nav-item active" data-action="switch-view" data-view="presets" role="tab" aria-selected="true">
+      <span class="nav-icon">◉</span>
+      <span>Cenários</span>
+    </button>
+    <button type="button" class="nav-item" data-action="switch-view" data-view="calculators" role="tab" aria-selected="false">
+      <span class="nav-icon">⊞</span>
+      <span>Calculadoras</span>
+    </button>
+    <button type="button" class="nav-item" data-action="switch-view" data-view="diary" role="tab" aria-selected="false">
+      <span class="nav-icon">▤</span>
+      <span>Diário</span>
+    </button>
+    <button type="button" class="nav-item" data-action="switch-view" data-view="gear" role="tab" aria-selected="false">
+      <span class="nav-icon">⚙</span>
+      <span>Ajustes</span>
+    </button>
+  </nav>
+
   <!-- Modal de Detalhes do Cenário -->
-  <div id="scenario-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div id="scenario-modal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-backdrop" data-action="close-modal"></div>
-    <div class="modal-content">
+    <div class="modal-sheet">
       <div class="modal-header">
         <div>
           <span class="badge-cat" id="modal-category">Categoria</span>
@@ -329,7 +426,7 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" data-action="clone-to-diary" id="btn-clone-preset">Copiar para Meu Diário</button>
+        <button type="button" class="btn-primary" data-action="clone-to-diary">Salvar Receita no Meu Diário</button>
       </div>
     </div>
   </div>

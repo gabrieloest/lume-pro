@@ -1,17 +1,24 @@
 {
   "name": "LumePro — Assistente Modo Pro",
   "short_name": "LumePro",
-  "description": "Assistente offline de configuração para Modo Pro e Manual de câmeras de smartphones.",
+  "description": "Assistente offline e privacy-first de configuração para Modo Pro e Manual de câmeras de smartphones.",
   "start_url": "/lume-pro/",
   "scope": "/lume-pro/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#090B0E",
-  "theme_color": "#090B0E",
+  "lang": "pt-BR",
+  "background_color": "#121216",
+  "theme_color": "#121216",
   "icons": [
     {
-      "src": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23090B0E'/%3E%3Ccircle cx='256' cy='256' r='164' fill='none' stroke='%23F59E0B' stroke-width='28'/%3E%3Ccircle cx='256' cy='256' r='68' fill='%23F59E0B'/%3E%3Cpath d='M256 92 L292 188 M420 256 L324 292 M256 420 L220 324 M92 256 L188 220' stroke='%23F59E0B' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E",
-      "sizes": "192x192 512x512",
+      "src": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23121216'/%3E%3Ccircle cx='256' cy='256' r='164' fill='none' stroke='%23f59e0b' stroke-width='28'/%3E%3Ccircle cx='256' cy='256' r='68' fill='%23f59e0b'/%3E%3Cpath d='M256 92 L292 188 M420 256 L324 292 M256 420 L220 324 M92 256 L188 220' stroke='%23f59e0b' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23121216'/%3E%3Ccircle cx='256' cy='256' r='164' fill='none' stroke='%23f59e0b' stroke-width='28'/%3E%3Ccircle cx='256' cy='256' r='68' fill='%23f59e0b'/%3E%3Cpath d='M256 92 L292 188 M420 256 L324 292 M256 420 L220 324 M92 256 L188 220' stroke='%23f59e0b' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
