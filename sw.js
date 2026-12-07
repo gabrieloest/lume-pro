@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lume-pro-cache-v1';
+const CACHE_NAME = 'lume-pro-cache-v3';
 const BASE_PATH = '/lume-pro';
 
 const PRECACHE_ASSETS = [

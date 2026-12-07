@@ -40,6 +40,10 @@
         <label for="onboard-device-select">Modelo do Smartphone</label>
         <select id="onboard-device-select" data-change="onboard-device-change">
           <option value="custom">Smartphone Padrão (Modo Pro / Manual)</option>
+          <optgroup label="POCO & Xiaomi">
+            <option value="poco-x7-pro">POCO X7 Pro (f/1.5 • Sony IMX882 • Modo Pro)</option>
+            <option value="xiaomi-ultra">Xiaomi 13 / 14 / 15 Pro & Ultra (Sensor 1")</option>
+          </optgroup>
           <optgroup label="Samsung Galaxy">
             <option value="samsung-s24u">Samsung Galaxy S23 / S24 / S25 Ultra (f/1.7 • Expert RAW)</option>
             <option value="samsung-s-base">Samsung Galaxy S22 / S23 / S24 / S25 (f/1.8 • Expert RAW)</option>
@@ -49,9 +53,8 @@
             <option value="iphone-pro">iPhone 14 / 15 / 16 Pro & Pro Max (ProRAW / Halide)</option>
             <option value="iphone-base">iPhone 13 / 14 / 15 / 16 Padrão (Halide / Lightroom)</option>
           </optgroup>
-          <optgroup label="Google Pixel, Xiaomi & Motorola">
+          <optgroup label="Google Pixel & Motorola">
             <option value="pixel-pro">Google Pixel 7 / 8 / 9 Pro (Controles Pro)</option>
-            <option value="xiaomi-ultra">Xiaomi 13 / 14 / 15 Pro & Ultra (Sensor 1")</option>
             <option value="motorola-edge">Motorola Edge 40 / 50 Pro & Ultra (f/1.4)</option>
           </optgroup>
         </select>
@@ -281,6 +284,10 @@
           <label for="gear-device-preset">Modelo do Aparelho</label>
           <select id="gear-device-preset" data-change="select-device-profile">
             <option value="custom">Personalizado / Genérico</option>
+            <optgroup label="POCO & Xiaomi">
+              <option value="poco-x7-pro">POCO X7 Pro (f/1.5 • Sony IMX882 • Modo Pro)</option>
+              <option value="xiaomi-ultra">Xiaomi 13 / 14 / 15 Pro & Ultra (Sensor 1")</option>
+            </optgroup>
             <optgroup label="Samsung Galaxy">
               <option value="samsung-s24u">Samsung Galaxy S23 / S24 / S25 Ultra (f/1.7 • Expert RAW)</option>
               <option value="samsung-s-base">Samsung Galaxy S22 / S23 / S24 / S25 (f/1.8 • Expert RAW)</option>
@@ -290,9 +297,8 @@
               <option value="iphone-pro">iPhone 14 / 15 / 16 Pro & Pro Max (ProRAW / Halide)</option>
               <option value="iphone-base">iPhone 13 / 14 / 15 / 16 Padrão (Halide / Lightroom)</option>
             </optgroup>
-            <optgroup label="Google Pixel, Xiaomi & Motorola">
+            <optgroup label="Google Pixel & Motorola">
               <option value="pixel-pro">Google Pixel 7 / 8 / 9 Pro (Controles Pro)</option>
-              <option value="xiaomi-ultra">Xiaomi 13 / 14 / 15 Pro & Ultra (Sensor 1")</option>
               <option value="motorola-edge">Motorola Edge 40 / 50 Pro & Ultra (f/1.4)</option>
             </optgroup>
           </select>
@@ -314,7 +320,7 @@
             <label for="gear-sensor-tier">Tamanho do Sensor</label>
             <select id="gear-sensor-tier" data-change="update-gear">
               <option value="large">Grande (1" ou 1/1.3")</option>
-              <option value="medium" selected>Padrão (1/1.5"–1/1.7")</option>
+              <option value="medium" selected>Padrão (1/1.5"–1/1.95")</option>
               <option value="compact">Compacto (≤ 1/2.0")</option>
             </select>
           </div>

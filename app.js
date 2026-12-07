@@ -1,11 +1,21 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'lumepro_state_v3';
+  const STORAGE_KEY = 'lumepro_state_v4';
   let deferredInstallPrompt = null;
   let isSessionUnlocked = false;
 
   const DEVICE_PROFILES = {
+    'poco-x7-pro': {
+      name: 'POCO X7 Pro (Sony IMX882 • f/1.5)',
+      aperture: 'f/1.4',
+      sensorTier: 'medium',
+      raw: true,
+      ultrawide: true,
+      tele: false,
+      recommendedLensFocal: '24',
+      appTip: 'Abra o Modo Pro na câmera nativa da HyperOS e ative RAW/DNG no topo. A lente principal f/1.5 com OIS capta bastante luz; evite zoom digital acima de 2x à noite.'
+    },
     'samsung-s24u': {
       name: 'Samsung Galaxy S23 / S24 / S25 Ultra',
       aperture: 'f/1.7',
@@ -99,7 +109,7 @@
   };
 
   const DEFAULT_STATE = {
-    schemaVersion: 3,
+    schemaVersion: 4,
     nightVision: false,
     activeView: 'presets',
     activeCategory: 'all',
@@ -124,19 +134,19 @@
       category: 'astro',
       categoryLabel: 'Astrofotografia',
       title: 'Via Láctea & Céu Estrelado',
-      desc: 'Captura detalhada do núcleo galáctico com baixo ruído e estrelas pontuais.',
+      desc: 'Captura do núcleo galáctico e nebulosas com baixo ruído e estrelas pontuais.',
       requiresTripod: true,
       tripod: {
         iso: '1600 – 3200',
-        shutter: '15s – 20s',
+        shutter: '15s – 30s',
         focus: 'Infinito (0.95 – 1.0)',
         wb: '3900K – 4200K',
         ev: '0.0 EV',
         checklist: [
-          'Use tripé firme e desative estabilização óptica (OIS) se o app permitir.',
-          'Ative o temporizador de 5s para evitar vibração ao tocar na tela.',
-          'Use Focus Peaking ou dê zoom digital 10x em uma estrela brilhante para cravar o foco.',
-          'Fotografe longe de poluição luminosa e durante a Lua Nova.'
+          'Afaste-se 50 a 100 km da poluição luminosa urbana durante a Lua Nova.',
+          'Use sempre a lente principal (1x) sem zoom digital para máxima captação de luz.',
+          'Ative o temporizador de 5s ou controle remoto Bluetooth para evitar vibração.',
+          'Capture 5 a 10 fotos consecutivas em RAW/DNG para empilhamento (stacking) e redução de ruído.'
         ]
       },
       handheld: {
@@ -146,9 +156,72 @@
         wb: '4000K',
         ev: '+0.3 EV',
         checklist: [
-          'Sem tripé, apoie o celular contra uma pedra, carro ou muro para evitar borrões.',
-          'Use a lente principal (1x) pois possui a maior abertura.',
+          'Sem tripé, apoie o smartphone contra uma pedra, carro ou muro para evitar borrões.',
+          'Use a lente principal (1x) pois possui a maior abertura óptica.',
           'Ative o modo RAW/DNG para recuperar sombras na pós-produção.'
+        ]
+      }
+    },
+    {
+      id: 'star-trails',
+      category: 'astro',
+      categoryLabel: 'Astrofotografia',
+      title: 'Rastros de Estrelas (Star Trails)',
+      desc: 'Registra o movimento aparente de rotação da Terra em arcos ou círculos estelares.',
+      requiresTripod: true,
+      tripod: {
+        iso: '1600',
+        shutter: '30s (× 100–120 fotos)',
+        focus: 'Infinito (1.0)',
+        wb: '4000K',
+        ev: '0.0 EV',
+        checklist: [
+          'Aponte para Norte ou Sul para obter círculos concêntricos; Leste ou Oeste geram linhas retas.',
+          'Programe 100 a 120 disparos seguidos de 30s (cerca de 1 hora) usando disparo contínuo ou app intervalômetro (Intervalometer no Android / Even Longer no iOS).',
+          'Conecte um powerbank ao aparelho: 1 hora de longa exposição consome bastante bateria.',
+          'Empilhe os quadros posteriormente (StarStaX / Sequator / Photoshop).'
+        ]
+      },
+      handheld: {
+        iso: '3200',
+        shutter: '1/2s (Não recomendado)',
+        focus: 'Infinito (1.0)',
+        wb: '4000K',
+        ev: '0.0 EV',
+        checklist: [
+          'Impossível capturar rastros de estrelas segurando na mão (exige 45–60 min contínuos).',
+          'Fixe o aparelho em um tripé firme e ative o Modo Tripé no topo.'
+        ]
+      }
+    },
+    {
+      id: 'auroras',
+      category: 'astro',
+      categoryLabel: 'Astrofotografia',
+      title: 'Auroras Boreais / Austrais',
+      desc: 'Congela cortinas de luzes polares rápidas sem transformar o céu em borrão.',
+      requiresTripod: true,
+      tripod: {
+        iso: '3200',
+        shutter: '5s – 8s',
+        focus: 'Infinito (0.95 – 1.0)',
+        wb: '4000K – 4500K',
+        ev: '0.0 EV',
+        checklist: [
+          'Não ultrapasse 5s a 8s: auroras se movem rápido e exposições longas (20s+) perdem a definição das cortinas.',
+          'Use a lente principal (1x) e proteja o tripé contra rajadas de vento.',
+          'Capture sequências contínuas em RAW para escolher o pico de intensidade solar.'
+        ]
+      },
+      handheld: {
+        iso: '3200 – 6400',
+        shutter: '1/4s – 1/2s',
+        focus: 'Infinito (1.0)',
+        wb: '4200K',
+        ev: '+0.3 EV',
+        checklist: [
+          'Apoie o aparelho em superfície rígida e use lente 1x.',
+          'Ative o Modo Tripé se tiver apoio firme para atingir 5 segundos.'
         ]
       }
     },
@@ -167,7 +240,7 @@
         ev: '-1.7 EV a -2.0 EV',
         checklist: [
           'A Lua reflete luz solar direta: trate-a como uma paisagem diurna.',
-          'Use a maior lente teleobjetiva óptica disponível (3x ou 5x); evite zoom digital.',
+          'Use a maior lente teleobjetiva óptica disponível (se houver); evite zoom digital exagerado.',
           'Trave a medição de luz (AE Lock) diretamente sobre o disco lunar.'
         ]
       },
@@ -179,7 +252,6 @@
         ev: '-1.7 EV',
         checklist: [
           'Velocidade alta (1/250s+) garante nitidez mesmo segurando com as mãos.',
-          'Prefira lente teleobjetiva óptica e apoie os cotovelos no corpo.',
           'Reduza o ISO ao mínimo (50 ou 100) para eliminar granulação no céu escuro.'
         ]
       }
@@ -502,7 +574,10 @@
     let profileKey = 'custom';
     let label = rawModel ? `Aparelho detectado: ${rawModel}` : 'Selecione o modelo do seu smartphone abaixo:';
 
-    if (/SM-S9[0-9]8|SM-N986|SM-S918|SM-S928|SM-S938/.test(code)) {
+    if (/POCO\s?X7\s?PRO|2412DPC0A/i.test(code)) {
+      profileKey = 'poco-x7-pro';
+      label = `Detectado: POCO X7 Pro (${rawModel})`;
+    } else if (/SM-S9[0-9]8|SM-N986|SM-S918|SM-S928|SM-S938/.test(code)) {
       profileKey = 'samsung-s24u';
       label = `Detectado: Samsung Galaxy Ultra (${rawModel})`;
     } else if (/SM-S9[0-9][16]|SM-G99/.test(code)) {
@@ -629,7 +704,7 @@
       return isoRange.replace('3200', '1600 (teto sensor)');
     }
     if (state.gear.aperture === 'f/1.4' && isoRange.includes('3200')) {
-      return isoRange.replace('3200', '2500 (ganho f/1.4)');
+      return isoRange.replace('3200', '2500 (ganho f/1.4–f/1.5)');
     }
     return isoRange;
   }
