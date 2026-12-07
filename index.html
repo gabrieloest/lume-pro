@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#090B0E">
+  <meta name="description" content="Assistente offline de configuração para Modo Pro e Manual de câmeras de smartphones.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>LumePro — Assistente Modo Pro</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <span class="brand-badge">PRO</span>
+        <h1>LumePro</h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-icon" data-action="toggle-tripod" id="btn-tripod-quick" title="Alternar Tripé / Mão Livre">
+          <span id="tripod-status-label">Mão Livre</span>
+        </button>
+        <button type="button" class="btn-icon btn-red-mode" data-action="toggle-night-vision" id="btn-night-vision" aria-pressed="false" title="Modo Visão Noturna">
+          Luz Vermelha
+        </button>
+      </div>
+    </div>
+
+    <nav class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn active" data-action="switch-tab" data-tab="presets" role="tab" aria-selected="true">Cenários</button>
+      <button type="button" class="tab-btn" data-action="switch-tab" data-tab="calculators" role="tab" aria-selected="false">Calculadoras</button>
+      <button type="button" class="tab-btn" data-action="switch-tab" data-tab="diary" role="tab" aria-selected="false">Diário</button>
+      <button type="button" class="tab-btn" data-action="switch-tab" data-tab="gear" role="tab" aria-selected="false">Equipamento</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Caixa de Diagnóstico Visual (oculta por padrão) -->
+    <div id="diagnostic-box" class="diagnostic-box hidden" role="alert">
+      <div class="diagnostic-header">
+        <strong>Aviso de Diagnóstico</strong>
+        <button type="button" class="btn-close-diag" data-action="close-diagnostic">Fechar</button>
+      </div>
+      <p id="diagnostic-message"></p>
+    </div>
+
+    <!-- ABA 1: CENÁRIOS FOTOGRÁFICOS -->
+    <section id="tab-presets" class="tab-panel active">
+      <div class="gear-banner" id="gear-summary-banner">
+        <!-- Preenchido via JS -->
+      </div>
+
+      <div class="category-pills" id="category-filters">
+        <button type="button" class="pill active" data-action="filter-category" data-category="all">Todos</button>
+        <button type="button" class="pill" data-action="filter-category" data-category="astro">Astrofotografia</button>
+        <button type="button" class="pill" data-action="filter-category" data-category="landscape">Luz & Paisagem</button>
+        <button type="button" class="pill" data-action="filter-category" data-category="urban">Urbano & Ação</button>
+        <button type="button" class="pill" data-action="filter-category" data-category="creative">Criativo</button>
+      </div>
+
+      <div id="scenarios-list" class="scenarios-grid">
+        <!-- Cards renderizados via JS -->
+      </div>
+    </section>
+
+    <!-- ABA 2: CALCULADORAS FOTOGRÁFICAS -->
+    <section id="tab-calculators" class="tab-panel">
+      <!-- Calculadora Astro -->
+      <article class="card">
+        <h2>Calculadora Astro (Regra dos 500 Adaptada)</h2>
+        <p class="card-subtitle">Tempo máximo de obturador antes que as estrelas criem rastros perceptíveis no sensor do celular.</p>
+
+        <div class="form-group">
+          <label for="astro-lens">Lente Utilizada</label>
+          <select id="astro-lens" data-change="calc-astro">
+            <option value="13">Ultrawide (0.5x / ~13mm eq.)</option>
+            <option value="24" selected>Principal (1x / ~24mm eq.)</option>
+            <option value="48">Zoom Óptico (2x / ~48mm eq.)</option>
+            <option value="70">Teleobjetiva (3x / ~70mm eq.)</option>
+            <option value="120">Periscópio (5x / ~120mm eq.)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="astro-rigor">Tolerância de Nitidez</label>
+          <select id="astro-rigor" data-change="calc-astro">
+            <option value="500">Padrão (Regra 500 — Redes Sociais)</option>
+            <option value="350" selected>Alta Nitidez (Regra 350 — Sensores 48MP/50MP)</option>
+            <option value="250">Rigoroso (NPF Simplificado — Ampliação)</option>
+          </select>
+        </div>
+
+        <div class="calc-result-box">
+          <span class="calc-label">Tempo Máximo Recomendado</span>
+          <strong class="calc-value" id="astro-result">14.6s</strong>
+          <small id="astro-tip">Use temporizador de 5s e foco manual em Infinito (∞).</small>
+        </div>
+      </article>
+
+      <!-- Calculadora Exposição Equivalente / Filtro ND -->
+      <article class="card">
+        <h2>Exposição Equivalente & Filtro ND</h2>
+        <p class="card-subtitle">Calcule o novo tempo de obturador ao alterar o ISO ou acoplar um filtro ND.</p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nd-base-shutter">Obturador Base</label>
+            <select id="nd-base-shutter" data-change="calc-nd">
+              <option value="0.001">1/1000s</option>
+              <option value="0.002">1/500s</option>
+              <option value="0.004">1/250s</option>
+              <option value="0.008">1/125s</option>
+              <option value="0.016667" selected>1/60s</option>
+              <option value="0.033333">1/30s</option>
+              <option value="0.066667">1/15s</option>
+              <option value="0.125">1/8s</option>
+              <option value="0.25">1/4s</option>
+              <option value="0.5">1/2s</option>
+              <option value="1">1s</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="nd-base-iso">ISO Base</label>
+            <select id="nd-base-iso" data-change="calc-nd">
+              <option value="50">ISO 50</option>
+              <option value="100">ISO 100</option>
+              <option value="200">ISO 200</option>
+              <option value="400" selected>ISO 400</option>
+              <option value="800">ISO 800</option>
+              <option value="1600">ISO 1600</option>
+              <option value="3200">ISO 3200</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nd-target-iso">Novo ISO Desejado</label>
+            <select id="nd-target-iso" data-change="calc-nd">
+              <option value="50" selected>ISO 50 (Mínimo Ruído)</option>
+              <option value="100">ISO 100</option>
+              <option value="200">ISO 200</option>
+              <option value="400">ISO 400</option>
+              <option value="800">ISO 800</option>
+              <option value="1600">ISO 1600</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="nd-stops">Filtro ND (Stops)</label>
+            <select id="nd-stops" data-change="calc-nd">
+              <option value="0">Sem Filtro (0 stops)</option>
+              <option value="3">ND8 (3 stops)</option>
+              <option value="6" selected>ND64 (6 stops)</option>
+              <option value="10">ND1000 (10 stops)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="calc-result-box">
+          <span class="calc-label">Novo Tempo de Obturador</span>
+          <strong class="calc-value" id="nd-result">8.5s</strong>
+          <small id="nd-warning">Tripé obrigatório para exposições acima de 1/15s.</small>
+        </div>
+      </article>
+    </section>
+
+    <!-- ABA 3: DIÁRIO DE CLIQUES & MEUS PRESETS -->
+    <section id="tab-diary" class="tab-panel">
+      <article class="card">
+        <h2>Salvar Novo Preset / Registro</h2>
+        <form id="custom-preset-form">
+          <div class="form-group">
+            <label for="preset-title">Nome do Preset / Local</label>
+            <input type="text" id="preset-title" placeholder="Ex.: Via Láctea Serra do Cipó" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="preset-iso">ISO</label>
+              <input type="text" id="preset-iso" placeholder="Ex.: 1600" required>
+            </div>
+            <div class="form-group">
+              <label for="preset-shutter">Obturador (S)</label>
+              <input type="text" id="preset-shutter" placeholder="Ex.: 15s" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="preset-wb">Balanço de Branco</label>
+              <input type="text" id="preset-wb" placeholder="Ex.: 4000K" required>
+            </div>
+            <div class="form-group">
+              <label for="preset-focus">Foco (MF)</label>
+              <input type="text" id="preset-focus" placeholder="Ex.: Infinito (0.95)" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="preset-notes">Notas de Campo</label>
+            <textarea id="preset-notes" rows="2" placeholder="Lente 1x, RAW ativado, lua nova, sem vento..."></textarea>
+          </div>
+
+          <button type="button" class="btn-primary" data-action="save-custom-preset">Salvar no Diário</button>
+        </form>
+      </article>
+
+      <div class="backup-bar">
+        <button type="button" class="btn-secondary" data-action="export-json">Exportar JSON</button>
+        <label class="btn-secondary file-label">
+          Importar JSON
+          <input type="file" id="import-json-input" accept=".json,application/json" data-change="import-json" hidden>
+        </label>
+      </div>
+
+      <div id="custom-presets-list" class="scenarios-grid">
+        <!-- Presets salvos pelo usuário -->
+      </div>
+    </section>
+
+    <!-- ABA 4: PERFIL DO EQUIPAMENTO -->
+    <section id="tab-gear" class="tab-panel">
+      <article class="card">
+        <h2>Perfil da Câmera do Smartphone</h2>
+        <p class="card-subtitle">Os parâmetros dos cenários se adaptam automaticamente às capacidades do seu aparelho.</p>
+
+        <div class="form-group">
+          <label for="gear-aperture">Abertura da Lente Principal</label>
+          <select id="gear-aperture" data-change="update-gear">
+            <option value="f/1.4">f/1.4 — f/1.6 (Ultra luminosa)</option>
+            <option value="f/1.7" selected>f/1.7 — f/1.8 (Padrão Flagship)</option>
+            <option value="f/2.0">f/2.0 — f/2.2 (Intermediário)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="gear-stabilization">Suporte Atual</label>
+          <select id="gear-stabilization" data-change="update-gear">
+            <option value="handheld" selected>Mão Livre (Sem tripé)</option>
+            <option value="tripod">Tripé / Apoio Firme</option>
+          </select>
+        </div>
+
+        <div class="checkbox-list">
+          <label class="checkbox-item">
+            <input type="checkbox" id="gear-raw" checked data-change="update-gear">
+            <span>Suporte a RAW / DNG (Expert RAW, ProRAW, Modo Pro)</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="gear-ultrawide" checked data-change="update-gear">
+            <span>Possui lente Ultrawide (0.5x / 0.6x)</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="gear-tele" data-change="update-gear">
+            <span>Possui lente Teleobjetiva (2x / 3x / 5x)</span>
+          </label>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Modal de Detalhes do Cenário -->
+  <div id="scenario-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" data-action="close-modal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <span class="badge-cat" id="modal-category">Categoria</span>
+          <h2 id="modal-title">Título do Cenário</h2>
+        </div>
+        <button type="button" class="btn-icon" data-action="close-modal" aria-label="Fechar">✕</button>
+      </div>
+
+      <div id="modal-tripod-alert" class="alert-banner"></div>
+
+      <div class="pro-hud-grid" id="modal-hud">
+        <!-- Parâmetros ISO, Shutter, MF, WB, EV, Format -->
+      </div>
+
+      <div class="checklist-section">
+        <h3>Checklist de Campo</h3>
+        <ul id="modal-checklist" class="checklist"></ul>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" data-action="clone-to-diary" id="btn-clone-preset">Copiar para Meu Diário</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
